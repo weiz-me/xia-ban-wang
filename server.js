@@ -9,6 +9,8 @@ const WORDS = require('./words');
 const PORT = process.env.PORT || 3100;
 const PUB = path.join(__dirname, 'public');
 const MAX_PLAYERS = 16;
+const CANDIDATES = 8; // 每轮候选词数量
+const MAX_CANDIDATES = 12; // 提名后最多几个
 
 const G = {
   players: [], // {id, name, score, pref: 'guess' | 'act'}
@@ -19,7 +21,7 @@ const G = {
   used: new Set(),
   settings: {
     level: 1, // 0 混合 · 1 简单 · 2 中等 · 3 困难
-    pickMode: 'choose', // choose 大家从 3 个词里选 · random 随机
+    pickMode: 'choose', // choose 大家投票选词 · random 随机
   },
 };
 
@@ -54,7 +56,7 @@ function startRound() {
 function newWord() {
   const r = G.round;
   r.votes = {}; r.wordVotes = {};
-  if (G.settings.pickMode === 'choose') { r.candidates = drawWords(3, r.card ? [r.card.word] : []); r.card = null; G.phase = 'choose'; }
+  if (G.settings.pickMode === 'choose') { r.candidates = drawWords(CANDIDATES, r.card ? [r.card.word] : []); r.card = null; G.phase = 'choose'; }
   else { r.card = drawWords(1, r.card ? [r.card.word] : [])[0]; markUsed(r.card); r.candidates = null; G.phase = 'explain'; }
 }
 
@@ -166,7 +168,7 @@ function action(p, b) {
       const w = WORDS.find((x) => x.word === b.word);
       if (!w) throw new Error('词库里没有这个词');
       if (!r.candidates.some((c) => c.word === w.word)) {
-        if (r.candidates.length >= 8) throw new Error('候选词最多 8 个，先投现有的吧');
+        if (r.candidates.length >= MAX_CANDIDATES) throw new Error(`候选词最多 ${MAX_CANDIDATES} 个，先投现有的吧`);
         r.candidates.push(w);
       }
       r.wordVotes[p.id] = w.word;
@@ -175,7 +177,7 @@ function action(p, b) {
     }
     case 'reroll':
       if (G.phase !== 'choose') throw new Error('现在不能换');
-      r.candidates = drawWords(3, r.candidates.map((c) => c.word));
+      r.candidates = drawWords(CANDIDATES, r.candidates.map((c) => c.word));
       r.wordVotes = {};
       break;
     case 'swap':

@@ -62,13 +62,15 @@ ul.players li:last-child { border-bottom: 0; }
 .pref button small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .pref button.g.sel { border-color: var(--guess); background: rgba(107,182,255,.2); }
 .pref button.a.sel { border-color: var(--accent); background: rgba(255,204,51,.18); }
-.cands { display: grid; gap: 10px; margin-top: 10px; }
-.cands button { padding: 16px; font-size: 26px; font-weight: 800; }
-.cand { display: flex; gap: 8px; }
+.cands { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.cands button { padding: 10px 6px; font-size: 22px; font-weight: 800; }
+.cand { display: flex; flex-direction: column; background: var(--card2); border: 2px solid var(--line); border-radius: 14px; overflow: hidden; }
+.cand:has(.mine) { border-color: var(--accent); }
+.cand > button { border: 0 !important; border-radius: 0 !important; }
 .cand > button:first-child { flex: 1; }
 .cands button.mine { border-color: var(--accent); background: rgba(255,204,51,.18); }
 .vc { font-size: 15px; color: var(--accent); vertical-align: middle; }
-.cand .swap1 { width: 64px; flex: none; font-size: 15px; font-weight: 600; color: var(--muted); }
+.cand .swap1 { width: 100%; padding: 6px; font-size: 13px; font-weight: 600; color: var(--muted); background: rgba(0,0,0,.18) !important; border-top: 1px solid var(--line) !important; }
 .lib { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .lib button { width: auto; margin: 0; padding: 8px 12px; font-size: 17px; background: var(--card2); color: var(--ink); border: 2px solid var(--line); border-radius: 10px; }
 .lib button.used { opacity: .4; }
@@ -252,12 +254,12 @@ function render() {
     const waiting = r.wordVoterIds.filter((id) => !r.candidates.some((c) => c.voters.includes(id)));
     $app.innerHTML = header() + `<div class="role"><h2>🗳️ 大家投票选词</h2>
         <p>${roleLine}</p>
-        <p class="sub" style="margin-top:8px">投一个大家都<b>不太懂</b>的词。都投完后票最多的当选，平票随机。</p>
+        <p class="sub" style="margin-top:8px">投一个大家都<b>不太懂</b>的词，谁都可以点“换”。都投完后票最多的当选，平票随机。</p>
         <div class="cands">${r.candidates.map((c, i) => `<div class="cand">
           <button class="${r.myWordVote === c.word ? 'mine' : ''}" ${inRound ? `onclick="act('wordVote',{index:${i}})"` : 'disabled'}>
             ${esc(c.word)}${c.voters.length ? ` <span class="vc">${c.voters.length} 票</span>` : ''}
             <small>${c.hint ? esc(c.hint) + ' · ' : ''}${levelName(c.level)}${c.voters.length ? ' · ' + names(c.voters) : ''}</small></button>
-          <button class="swap1" onclick="act('rerollOne',{index:${i}})">换</button></div>`).join('')}</div>
+          <button class="swap1" onclick="act('rerollOne',{index:${i}})">↻ 换这个</button></div>`).join('')}</div>
         <p class="sub" style="margin:12px 0 0">${votedN} / ${r.wordVoterIds.length} 人已投${waiting.length ? `，还差 ${names(waiting)}` : ''}</p>
         <button class="ghost" onclick="act('reroll')">全部换一批</button>
         ${host ? `<button class="ghost" onclick="act('endWordVote')">结束投票，按当前票数定词</button>` : ''}${errHtml}</div>
