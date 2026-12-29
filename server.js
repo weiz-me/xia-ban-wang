@@ -18,6 +18,7 @@ const G = {
   guesserIdx: -1,
   round: null, // {guesserId, truthId, card, pickId, gained: {id: pts}}
   used: new Set(),
+  level: 1, // 0 混合 · 1 简单 · 2 中等 · 3 困难
   history: [],
 };
 
@@ -26,9 +27,10 @@ const online = new Map();
 const byId = (id) => G.players.find((p) => p.id === id);
 
 function drawCard() {
-  if (G.used.size >= WORDS.length) G.used.clear();
-  let i;
-  do i = Math.floor(Math.random() * WORDS.length); while (G.used.has(i));
+  const pool = WORDS.map((w, i) => i).filter((i) => !G.level || WORDS[i].level === G.level);
+  let fresh = pool.filter((i) => !G.used.has(i));
+  if (!fresh.length) { for (const i of pool) G.used.delete(i); fresh = pool; }
+  const i = fresh[Math.floor(Math.random() * fresh.length)];
   G.used.add(i);
   return WORDS[i];
 }
@@ -65,9 +67,10 @@ function view(id) {
     me: me ? { id: me.id, name: me.name, isHost: me.id === G.hostId } : null,
     players: G.players.map((p) => ({ id: p.id, name: p.name, score: p.score, online: (online.get(p.id) || 0) > 0, isHost: p.id === G.hostId })),
     minPlayers: 3,
+    level: G.level,
   };
   if (r) {
-    v.round = { guesserId: r.guesserId, ids: r.ids, word: r.card.word, hint: r.card.hint || '' };
+    v.round = { guesserId: r.guesserId, ids: r.ids, word: r.card.word, hint: r.card.hint || '', level: r.card.level };
     if (me && r.ids.includes(me.id)) {
       v.myRole = me.id === r.guesserId ? 'guesser' : me.id === r.truthId ? 'truth' : 'bluff';
       if (v.myRole === 'truth') v.round.def = r.card.def;
@@ -109,6 +112,11 @@ function action(p, b) {
       if (!isHost) throw new Error('只有房主能操作');
       for (const q of G.players) q.score = 0;
       G.phase = 'lobby'; G.round = null; G.roundNo = 0; G.guesserIdx = -1; G.history = [];
+      break;
+    case 'level':
+      if (!isHost) throw new Error('只有房主能选难度');
+      if (![0, 1, 2, 3].includes(b.level)) throw new Error('难度不对');
+      G.level = b.level;
       break;
     case 'kick': {
       if (!isHost) throw new Error('只有房主能踢人');

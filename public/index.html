@@ -59,6 +59,11 @@ ul.players li:last-child { border-bottom: 0; }
 .rules { color: var(--muted); font-size: 14px; }
 .rules b { color: var(--ink); }
 details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.levels button { margin: 0; padding: 10px 4px; background: var(--card2); color: var(--ink); border: 2px solid var(--line); font-size: 15px; }
+.levels button.sel { border-color: var(--accent); background: rgba(255,204,51,.18); }
+.levels button:disabled { opacity: 1; }
+.lv { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card2); color: var(--accent); margin-left: 6px; }
 .foot { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 .foot button { width: auto; flex: 1; min-width: 120px; }
 </style>
@@ -119,8 +124,17 @@ function scoreboard(showKick) {
     </li>`).join('')}</ul>`;
 }
 
+const LEVELS = [[1, '简单'], [2, '中等'], [3, '困难'], [0, '混合']];
+const LEVEL_NOTE = { 1: '常被误解的成语和词', 2: '冷门词语、古称', 3: '生僻字、神兽、古器物', 0: '三种难度随机' };
+const levelName = (l) => LEVELS.find((x) => x[0] === l)[1];
+function levelPicker(host) {
+  return `<div class="card"><div class="label">题目难度 · ${LEVEL_NOTE[S.level]}</div>
+    <div class="levels">${LEVELS.map(([l, n]) => `<button class="${S.level === l ? 'sel' : ''}" ${host ? `onclick="act('level',{level:${l}})"` : 'disabled'}>${n}</button>`).join('')}</div>
+    ${host ? '' : '<p class="sub" style="margin:8px 0 0">由房主选择</p>'}</div>`;
+}
+
 const RULES = `<div class="rules">
-  <p>每轮一人当 <b>猜者</b>，其他人都会看到同一个冷门词。</p>
+  <p>每轮一人当 <b>猜者</b>，其他人都会看到同一个冷门词语或生僻字。</p>
   <p>其中只有 <b>一个人</b> 手机上有真实解释，其他人都要 <b>当场瞎掰</b> 一个解释，越像真的越好。</p>
   <p>大家轮流向猜者解释，猜者可以追问。最后猜者选出说真话的人：</p>
   <p>✅ 猜对：猜者和老实人各 <b>+1</b><br>❌ 猜错：被选中的瞎掰者 <b>+1</b></p>
@@ -128,8 +142,8 @@ const RULES = `<div class="rules">
 
 function wordBlock() {
   const w = S.round.word;
-  return `<div class="card"><div class="label">第 ${S.roundNo} 轮 · 猜者：${esc(nameOf(S.round.guesserId))}</div>
-    <div class="word ${w.length > 14 ? 'long' : ''}">${esc(w)}</div>
+  return `<div class="card"><div class="label">第 ${S.roundNo} 轮 · 猜者：${esc(nameOf(S.round.guesserId))}<span class="lv">${levelName(S.round.level)}</span></div>
+    <div class="word ${w.length > 5 ? 'long' : ''}">${esc(w)}</div>
     ${S.round.hint ? `<div class="hint">${esc(S.round.hint)}</div>` : ''}</div>`;
 }
 
@@ -158,6 +172,7 @@ function render() {
                    ${S.roundNo ? `<button class="ghost" onclick="act('resetScores')">分数清零</button>` : ''}`
                : '<p class="sub" style="margin:12px 0 0">等房主开始…</p>'}
         ${errHtml}</div>
+      ${levelPicker(host)}
       <div class="card"><details ${S.roundNo ? '' : 'open'}><summary>怎么玩</summary>${RULES}</details></div>
       <div class="foot"><button class="ghost" onclick="leave()">退出</button></div>`;
     return;
