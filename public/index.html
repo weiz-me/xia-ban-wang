@@ -56,7 +56,10 @@ ul.players li:last-child { border-bottom: 0; }
 .grid2 button.sel, .opts button.sel { border-color: var(--accent); background: rgba(255,204,51,.18); }
 .opts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 8px; }
 .opts button { padding: 10px 4px; font-size: 15px; }
-.opts button:disabled { opacity: 1; }
+.opts button:disabled, .kinds button:disabled { opacity: 1; }
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.kinds button { width: auto; margin: 0; padding: 8px 12px; font-size: 14px; background: var(--card2); color: var(--ink); border: 2px solid var(--line); border-radius: 999px; }
+.kinds button.sel { border-color: var(--accent); background: rgba(255,204,51,.18); }
 .pref { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .pref button { margin: 0; padding: 16px 8px; font-size: 18px; background: var(--card2); color: var(--ink); border: 2px solid var(--line); }
 .pref button small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
@@ -143,6 +146,8 @@ async function leave() {
 const LEVELS = [[1, '简单'], [2, '中等'], [3, '困难'], [0, '混合']];
 const LEVEL_NOTE = { 1: '常被误解的成语和词', 2: '冷门词语、古称', 3: '生僻字、神兽、古器物', 0: '三种难度随机' };
 const levelName = (l) => LEVELS.find((x) => x[0] === l)[1];
+const KINDS = [['all', '全部'], ['short', '短的'], ['long', '长的'], ['s', '有故事的'], ['a', '动植物·神兽'], ['o', '器物·建筑'], ['p', '称谓·年龄·官职'], ['d', '方言']];
+const KIND_NOTE = { all: '不限', short: '一两个字', long: '四个字以上', s: '背后有典故', a: '鸟兽虫鱼、花草、神兽', o: '古代器物、建筑', p: '称呼、年龄、官职', d: '粤语、吴语等方言字' };
 
 function roleTag(p) {
   const r = S.round;
@@ -189,6 +194,8 @@ function settingsCard(host) {
   return `<div class="card">
     <div class="set"><div class="label">题目难度 · ${LEVEL_NOTE[st.level]}</div>
       <div class="opts">${LEVELS.map(([l, nm]) => opt(st.level === l, nm, `set({level:${l}})`)).join('')}</div></div>
+    <div class="set"><div class="label">词的类型 · ${KIND_NOTE[st.kind]}</div>
+      <div class="kinds">${KINDS.map(([k, nm]) => opt(st.kind === k, nm, `set({kind:'${k}'})`)).join('')}</div></div>
     <div class="set"><div class="label">出词方式</div>
       <div class="opts">${opt(st.pickMode === 'choose', '大家投票选词', "set({pickMode:'choose'})")}${opt(st.pickMode === 'random', '随机出词', "set({pickMode:'random'})")}</div></div>
     ${host ? '' : '<p class="sub" style="margin:10px 0 0">难度和出词方式由房主调整</p>'}
@@ -260,6 +267,7 @@ function render() {
             ${esc(c.word)}${c.voters.length ? ` <span class="vc">${c.voters.length} 票</span>` : ''}
             <small>${c.hint ? esc(c.hint) + ' · ' : ''}${levelName(c.level)}${c.voters.length ? ' · ' + names(c.voters) : ''}</small></button>
           <button class="swap1" onclick="act('rerollOne',{index:${i}})">↻ 换这个</button></div>`).join('')}</div>
+        ${r.poolNote ? `<p class="sub" style="margin:10px 0 0">ℹ️ ${esc(r.poolNote)}</p>` : ''}
         <p class="sub" style="margin:12px 0 0">${votedN} / ${r.wordVoterIds.length} 人已投${waiting.length ? `，还差 ${names(waiting)}` : ''}</p>
         <button class="ghost" onclick="act('reroll')">全部换一批</button>
         ${host ? `<button class="ghost" onclick="act('endWordVote')">结束投票，按当前票数定词</button>` : ''}${errHtml}</div>

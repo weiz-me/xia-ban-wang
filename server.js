@@ -21,6 +21,7 @@ const G = {
   used: new Set(),
   settings: {
     level: 1, // 0 混合 · 1 简单 · 2 中等 · 3 困难
+    kind: 'all', // all 全部 · short 短的 · long 长的 · s 有故事 · a 动植物神兽 · o 器物建筑 · p 称谓年龄官职 · d 方言
     pickMode: 'choose', // choose 大家投票选词 · random 随机
   },
 };
@@ -31,8 +32,26 @@ const byId = (id) => G.players.find((p) => p.id === id);
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // 从当前难度里抽 k 个没玩过的词（都玩过后重新开始）。exclude: 不要的词；只有真正选中的词才记为玩过
+const KINDS = ['all', 'short', 'long', 's', 'a', 'o', 'p', 'd'];
+const len = (w) => [...w.word].length;
+function matchKind(w, kind) {
+  if (kind === 'all') return true;
+  if (kind === 'short') return len(w) <= 2;
+  if (kind === 'long') return len(w) >= 4;
+  return w.tags.includes(kind);
+}
+// 当前设置下的词池；组合太少时先放宽难度，再放宽类型
+function poolIdx() {
+  const { level, kind } = G.settings;
+  const pick = (lv, kd) => WORDS.map((w, i) => i).filter((i) => (!lv || WORDS[i].level === lv) && matchKind(WORDS[i], kd));
+  let p = pick(level, kind);
+  if (p.length >= CANDIDATES) return { idx: p, note: '' };
+  p = pick(0, kind);
+  if (p.length >= CANDIDATES) return { idx: p, note: '这个难度里这类词不多，混入了其他难度' };
+  return { idx: pick(level, 'all'), note: '这类词太少，改用这个难度的全部词' };
+}
 function drawWords(k, exclude = []) {
-  const pool = WORDS.map((w, i) => i).filter((i) => (!G.settings.level || WORDS[i].level === G.settings.level) && !exclude.includes(WORDS[i].word));
+  const pool = poolIdx().idx.filter((i) => !exclude.includes(WORDS[i].word));
   let fresh = pool.filter((i) => !G.used.has(i));
   if (fresh.length < k) { for (const i of pool) G.used.delete(i); fresh = pool.slice(); }
   return shuffle(fresh).slice(0, k).map((i) => WORDS[i]);
@@ -113,8 +132,9 @@ function view(id) {
         voters: Object.keys(r.wordVotes).filter((pid) => r.wordVotes[pid] === w.word) }));
       v.round.myWordVote = me ? r.wordVotes[me.id] || null : null;
       v.round.wordVoterIds = wordVoters();
-      v.round.library = WORDS.map((w, i) => ({ word: w.word, level: w.level, used: G.used.has(i) }))
-        .filter((w) => !G.settings.level || w.level === G.settings.level);
+      const pi = poolIdx();
+      v.round.library = pi.idx.map((i) => ({ word: WORDS[i].word, level: WORDS[i].level, used: G.used.has(i) }));
+      v.round.poolNote = pi.note;
     }
     if (role === 'truth' && r.card) v.round.def = r.card.def;
     if (role === 'guesser') v.round.myVote = r.votes[me.id] || null;
@@ -212,6 +232,7 @@ function action(p, b) {
       host();
       const s = G.settings;
       if (b.level !== undefined) { if (![0, 1, 2, 3].includes(b.level)) throw new Error('难度不对'); s.level = b.level; }
+      if (b.kind !== undefined) { if (!KINDS.includes(b.kind)) throw new Error('类型不对'); s.kind = b.kind; }
       if (b.pickMode !== undefined) { if (!['choose', 'random'].includes(b.pickMode)) throw new Error('选词方式不对'); s.pickMode = b.pickMode; }
       break;
     }
