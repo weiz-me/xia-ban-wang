@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>瞎掰王</title>
+<style>
+:root {
+  --bg: #1b1530; --card: #2a2147; --card2: #352a5a; --ink: #f6f1ff; --muted: #b3a8d6;
+  --accent: #ffcc33; --truth: #3ddc97; --bluff: #ff6b8b; --guess: #6bb6ff; --line: #4a3d78;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+body { padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+main { max-width: 480px; margin: 0 auto; }
+h1 { font-size: 34px; margin: 8px 0 2px; letter-spacing: 2px; }
+h1 span { color: var(--accent); }
+.sub { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
+.card { background: var(--card); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+.label { font-size: 13px; color: var(--muted); letter-spacing: 1px; }
+input { width: 100%; font-size: 18px; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--line);
+  background: var(--bg); color: var(--ink); outline: none; }
+input:focus { border-color: var(--accent); }
+button { font: inherit; font-weight: 600; border: 0; border-radius: 14px; padding: 14px 16px; width: 100%;
+  background: var(--accent); color: #241a00; cursor: pointer; margin-top: 10px; }
+button.ghost { background: transparent; color: var(--muted); border: 2px solid var(--line); }
+button.small { width: auto; padding: 6px 10px; font-size: 13px; margin: 0; border-radius: 10px; }
+button:disabled { opacity: .45; }
+.row { display: flex; gap: 10px; align-items: center; }
+.row > * { flex: 1; }
+.err { color: var(--bluff); min-height: 1.5em; font-size: 14px; margin-top: 6px; }
+ul.players { list-style: none; margin: 8px 0 0; padding: 0; }
+ul.players li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+ul.players li:last-child { border-bottom: 0; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--truth); flex: none; }
+.dot.off { background: #666; }
+.name { flex: 1; }
+.score { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card2); color: var(--muted); }
+.word { font-size: 40px; font-weight: 800; text-align: center; margin: 6px 0; word-break: break-word; line-height: 1.2; }
+.word.long { font-size: 24px; }
+.hint { text-align: center; color: var(--muted); }
+.role { border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+.role h2 { margin: 0 0 6px; font-size: 22px; }
+.role p { margin: 6px 0 0; }
+.role.truth { background: rgba(61,220,151,.15); border: 2px solid var(--truth); }
+.role.bluff { background: rgba(255,107,139,.13); border: 2px solid var(--bluff); }
+.role.guesser { background: rgba(107,182,255,.13); border: 2px solid var(--guess); }
+.def { font-size: 18px; background: var(--bg); border-radius: 12px; padding: 12px; margin-top: 10px; }
+.hide-wrap { position: relative; }
+.cover { position: absolute; inset: 0; background: var(--card2); border-radius: 12px; display: grid; place-items: center;
+  color: var(--muted); font-size: 14px; cursor: pointer; }
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pick button { margin: 0; background: var(--card2); color: var(--ink); border: 2px solid var(--line); padding: 18px 8px; font-size: 18px; }
+.pick button.sel { border-color: var(--guess); background: rgba(107,182,255,.2); }
+.result { text-align: center; font-size: 22px; font-weight: 800; margin: 4px 0 10px; }
+.gain { color: var(--truth); font-weight: 700; margin-left: 4px; }
+.rules { color: var(--muted); font-size: 14px; }
+.rules b { color: var(--ink); }
+details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.foot { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.foot button { width: auto; flex: 1; min-width: 120px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const $app = document.getElementById('app');
+let myId = null;
+try { myId = localStorage.getItem('xbw-id'); } catch {}
+let S = null, err = '', es = null, revealDef = false, lastRound = 0, selected = null;
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nameOf = (id) => S.players.find((p) => p.id === id)?.name || '?';
+
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || '出错了');
+  return j;
+}
+async function act(type, extra = {}) {
+  try { err = ''; await post('/api/action', { id: myId, type, ...extra }); }
+  catch (e) { err = e.message; render(); }
+}
+function connect() {
+  if (es) es.close();
+  es = new EventSource('/events?id=' + encodeURIComponent(myId || ''));
+  es.onmessage = (e) => {
+    S = JSON.parse(e.data);
+    if (myId && !S.me) { myId = null; try { localStorage.removeItem('xbw-id'); } catch {} connect(); return; }
+    if (S.roundNo !== lastRound) { lastRound = S.roundNo; revealDef = false; selected = null; }
+    render();
+  };
+}
+async function join() {
+  const name = document.getElementById('name').value.trim();
+  try {
+    const j = await post('/api/join', { name });
+    myId = j.id; try { localStorage.setItem('xbw-id', myId); } catch {}
+    err = ''; connect();
+  } catch (e) { err = e.message; render(); }
+}
+async function leave() {
+  try { await post('/api/leave', { id: myId }); myId = null; try { localStorage.removeItem('xbw-id'); } catch {} connect(); }
+  catch (e) { err = e.message; render(); }
+}
+
+function scoreboard(showKick) {
+  const ps = [...S.players].sort((a, b) => b.score - a.score);
+  const g = S.round?.gained || {};
+  return `<ul class="players">${ps.map((p) => `
+    <li><span class="dot ${p.online ? '' : 'off'}"></span>
+      <span class="name">${esc(p.name)}${p.id === S.me?.id ? ' <span class="tag">我</span>' : ''}${p.isHost ? ' <span class="tag">房主</span>' : ''}</span>
+      ${S.phase === 'reveal' && g[p.id] ? `<span class="gain">+${g[p.id]}</span>` : ''}
+      <span class="score">${p.score}</span>
+      ${showKick && p.id !== S.me.id ? `<button class="small ghost" onclick="act('kick',{targetId:'${p.id}'})">移除</button>` : ''}
+    </li>`).join('')}</ul>`;
+}
+
+const RULES = `<div class="rules">
+  <p>每轮一人当 <b>猜者</b>，其他人都会看到同一个冷门词。</p>
+  <p>其中只有 <b>一个人</b> 手机上有真实解释，其他人都要 <b>当场瞎掰</b> 一个解释，越像真的越好。</p>
+  <p>大家轮流向猜者解释，猜者可以追问。最后猜者选出说真话的人：</p>
+  <p>✅ 猜对：猜者和老实人各 <b>+1</b><br>❌ 猜错：被选中的瞎掰者 <b>+1</b></p>
+</div>`;
+
+function wordBlock() {
+  const w = S.round.word;
+  return `<div class="card"><div class="label">第 ${S.roundNo} 轮 · 猜者：${esc(nameOf(S.round.guesserId))}</div>
+    <div class="word ${w.length > 14 ? 'long' : ''}">${esc(w)}</div>
+    ${S.round.hint ? `<div class="hint">${esc(S.round.hint)}</div>` : ''}</div>`;
+}
+
+function render() {
+  if (!S) { $app.innerHTML = '<p class="sub">连接中…</p>'; return; }
+  const errHtml = `<div class="err">${esc(err)}</div>`;
+
+  if (!S.me) {
+    $app.innerHTML = `<h1>瞎掰<span>王</span></h1><p class="sub">一本正经地胡说八道</p>
+      <div class="card"><div class="label">你的名字</div>
+        <input id="name" maxlength="10" placeholder="比如：小王" autocomplete="off">
+        <button onclick="join()">加入游戏</button>${errHtml}</div>
+      ${S.players.length ? `<div class="card"><div class="label">已加入 ${S.players.length} 人</div>${scoreboard(false)}</div>` : ''}
+      <div class="card"><details open><summary>怎么玩</summary>${RULES}</details></div>`;
+    const n = document.getElementById('name');
+    n.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+    return;
+  }
+
+  const host = S.me.isHost;
+  if (S.phase === 'lobby') {
+    const enough = S.players.length >= S.minPlayers;
+    $app.innerHTML = `<h1>瞎掰<span>王</span></h1><p class="sub">你好，${esc(S.me.name)}。让朋友打开同一个网址加入。</p>
+      <div class="card"><div class="label">玩家 ${S.players.length} 人</div>${scoreboard(host)}
+        ${host ? `<button ${enough ? '' : 'disabled'} onclick="act('start')">${enough ? (S.roundNo ? '继续游戏' : '开始游戏') : `至少 ${S.minPlayers} 人才能开始`}</button>
+                   ${S.roundNo ? `<button class="ghost" onclick="act('resetScores')">分数清零</button>` : ''}`
+               : '<p class="sub" style="margin:12px 0 0">等房主开始…</p>'}
+        ${errHtml}</div>
+      <div class="card"><details ${S.roundNo ? '' : 'open'}><summary>怎么玩</summary>${RULES}</details></div>
+      <div class="foot"><button class="ghost" onclick="leave()">退出</button></div>`;
+    return;
+  }
+
+  const r = S.round;
+  let roleHtml = '';
+  if (S.phase === 'explain') {
+    if (!S.myRole) {
+      roleHtml = `<div class="role"><h2>观战中</h2><p>你是中途加入的，下一轮开始参与。</p></div>`;
+    } else if (S.myRole === 'guesser') {
+      const cands = S.players.filter((p) => p.id !== r.guesserId && r.ids.includes(p.id));
+      roleHtml = `<div class="role guesser"><h2>🔍 你是猜者</h2>
+        <p>让大家轮流给你解释这个词，可以随便追问。只有一个人说的是真的。</p></div>
+        <div class="card"><div class="label">谁说的是真的？</div>
+          <div class="pick" style="margin-top:10px">${cands.map((p) => `<button class="${selected === p.id ? 'sel' : ''}" onclick="selected='${p.id}';render()">${esc(p.name)}</button>`).join('')}</div>
+          <button ${selected ? '' : 'disabled'} onclick="act('pick',{targetId:selected})">${selected ? `就是 ${esc(nameOf(selected))}！` : '先选一个人'}</button>
+          <button class="ghost" onclick="act('swap')">换个词</button>${errHtml}</div>`;
+    } else if (S.myRole === 'truth') {
+      roleHtml = `<div class="role truth"><h2>😇 你是老实人</h2>
+        <p>你知道真实意思。用自己的话讲出来，别让猜者觉得你在瞎编。</p>
+        <div class="hide-wrap"><div class="def">${esc(r.def)}</div>
+          ${revealDef ? '' : `<div class="cover" onclick="revealDef=true;render()">点一下查看真实意思（别让别人看到）</div>`}</div></div>`;
+    } else {
+      roleHtml = `<div class="role bluff"><h2>🤥 你要瞎掰</h2>
+        <p>你不知道这个词的意思。现编一个，说得越像真的越好！</p>
+        <p class="sub" style="margin-top:8px">骗到猜者选你，你就 +1。</p></div>`;
+    }
+    $app.innerHTML = wordBlock() + roleHtml +
+      `<div class="card"><div class="label">比分</div>${scoreboard(false)}</div>` +
+      (host ? `<div class="foot">${S.myRole !== 'guesser' ? `<button class="ghost" onclick="act('swap')">换个词</button>` : ''}<button class="ghost" onclick="act('lobby')">回大厅</button></div>${S.myRole === 'guesser' ? '' : errHtml}` : '');
+    return;
+  }
+
+  // reveal
+  const correct = r.pickId === r.truthId;
+  $app.innerHTML = wordBlock() + `
+    <div class="card">
+      <div class="result">${correct ? '✅ 猜对了！' : '❌ 被骗了！'}</div>
+      <p style="text-align:center;margin:0">${esc(nameOf(r.guesserId))} 选了 <b>${esc(nameOf(r.pickId))}</b>，
+        老实人是 <b style="color:var(--truth)">${esc(nameOf(r.truthId))}</b></p>
+      <div class="label" style="margin-top:14px">真实意思</div>
+      <div class="def">${esc(r.def)}</div>
+      <button onclick="act('next')">下一轮</button>
+      ${host ? `<button class="ghost" onclick="act('lobby')">回大厅</button>` : ''}${errHtml}
+    </div>
+    <div class="card"><div class="label">比分</div>${scoreboard(false)}</div>`;
+}
+
+render();
+connect();
+</script>
+</body>
+</html>

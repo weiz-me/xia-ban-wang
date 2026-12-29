@@ -1,0 +1,13 @@
+{
+  "name": "xiabaiwang",
+  "version": "1.0.0",
+  "private": true,
+  "description": "瞎掰王 — 手机加入的派对推理游戏",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
