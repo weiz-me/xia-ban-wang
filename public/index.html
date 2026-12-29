@@ -64,6 +64,12 @@ ul.players li:last-child { border-bottom: 0; }
 .pref button.a.sel { border-color: var(--accent); background: rgba(255,204,51,.18); }
 .cands { display: grid; gap: 10px; margin-top: 10px; }
 .cands button { padding: 16px; font-size: 26px; font-weight: 800; }
+.cand { display: flex; gap: 8px; }
+.cand > button:first-child { flex: 1; }
+.cand .swap1 { width: 64px; flex: none; font-size: 15px; font-weight: 600; color: var(--muted); }
+.lib { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.lib button { width: auto; margin: 0; padding: 8px 12px; font-size: 17px; background: var(--card2); color: var(--ink); border: 2px solid var(--line); border-radius: 10px; }
+.lib button.used { opacity: .4; }
 .cands button small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
 .set { margin-top: 16px; }
 .set:first-of-type { margin-top: 0; }
@@ -88,7 +94,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 const $app = document.getElementById('app');
 let myId = null;
 try { myId = localStorage.getItem('xbw-id'); } catch {}
-let S = null, err = '', es = null, revealDef = false, roundKey = '', selected = null;
+let libOpen = false, S = null, err = '', es = null, revealDef = false, roundKey = '', selected = null;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nameOf = (id) => S.players.find((p) => p.id === id)?.name || '?';
@@ -242,8 +248,14 @@ function render() {
     $app.innerHTML = header() + `<div class="role"><h2>📝 大家来选词</h2>
         <p>${roleLine}</p>
         <p class="sub" style="margin-top:8px">谁都可以点，选一个大家都<b>不太懂</b>的词。</p>
-        <div class="cands">${r.candidates.map((c, i) => `<button onclick="act('choose',{index:${i}})">${esc(c.word)}<small>${c.hint ? esc(c.hint) + ' · ' : ''}${levelName(c.level)}</small></button>`).join('')}</div>
-        <button class="ghost" onclick="act('reroll')">换一批</button>${errHtml}</div>` + board + hostFoot;
+        <div class="cands">${r.candidates.map((c, i) => `<div class="cand">
+          <button onclick="act('choose',{index:${i}})">${esc(c.word)}<small>${c.hint ? esc(c.hint) + ' · ' : ''}${levelName(c.level)}</small></button>
+          <button class="swap1" onclick="act('rerollOne',{index:${i}})">换</button></div>`).join('')}</div>
+        <button class="ghost" onclick="act('reroll')">三个都换</button>${errHtml}</div>
+      <div class="card"><details ${libOpen ? 'open' : ''} ontoggle="libOpen=this.open">
+        <summary>从词库里挑（${r.library.length} 个，灰色是玩过的）</summary>
+        <div class="lib">${r.library.map((w) => `<button class="${w.used ? 'used' : ''}" onclick="act('pickWord',{word:'${esc(w.word)}'})">${esc(w.word)}</button>`).join('')}</div>
+      </details></div>` + board + hostFoot;
     return;
   }
 

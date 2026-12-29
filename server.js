@@ -28,15 +28,14 @@ const online = new Map();
 const byId = (id) => G.players.find((p) => p.id === id);
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// 从当前难度里抽 k 个没用过的词（用完一轮后重新洗牌）
-function drawWords(k) {
-  const pool = WORDS.map((w, i) => i).filter((i) => !G.settings.level || WORDS[i].level === G.settings.level);
+// 从当前难度里抽 k 个没玩过的词（都玩过后重新开始）。exclude: 不要的词；只有真正选中的词才记为玩过
+function drawWords(k, exclude = []) {
+  const pool = WORDS.map((w, i) => i).filter((i) => (!G.settings.level || WORDS[i].level === G.settings.level) && !exclude.includes(WORDS[i].word));
   let fresh = pool.filter((i) => !G.used.has(i));
   if (fresh.length < k) { for (const i of pool) G.used.delete(i); fresh = pool.slice(); }
-  const out = shuffle(fresh).slice(0, k);
-  for (const i of out) G.used.add(i);
-  return out.map((i) => WORDS[i]);
+  return shuffle(fresh).slice(0, k).map((i) => WORDS[i]);
 }
+const markUsed = (w) => G.used.add(WORDS.indexOf(w));
 
 function startRound() {
   const guesserIds = G.players.filter((p) => p.pref === 'guess').map((p) => p.id);
@@ -55,8 +54,8 @@ function startRound() {
 function newWord() {
   const r = G.round;
   r.votes = {};
-  if (G.settings.pickMode === 'choose') { r.card = null; r.candidates = drawWords(3); G.phase = 'choose'; }
-  else { r.card = drawWords(1)[0]; r.candidates = null; G.phase = 'explain'; }
+  if (G.settings.pickMode === 'choose') { r.candidates = drawWords(3, r.card ? [r.card.word] : []); r.card = null; G.phase = 'choose'; }
+  else { r.card = drawWords(1, r.card ? [r.card.word] : [])[0]; markUsed(r.card); r.candidates = null; G.phase = 'explain'; }
 }
 
 function resolve() {
@@ -86,7 +85,11 @@ function view(id) {
     v.myRole = role;
     v.round = { guesserIds: r.guesserIds, actorIds: r.actorIds, votedIds: Object.keys(r.votes) };
     if (r.card) Object.assign(v.round, { word: r.card.word, hint: r.card.hint || '', level: r.card.level });
-    if (G.phase === 'choose') v.round.candidates = r.candidates.map((w) => ({ word: w.word, hint: w.hint || '', level: w.level }));
+    if (G.phase === 'choose') {
+      v.round.candidates = r.candidates.map((w) => ({ word: w.word, hint: w.hint || '', level: w.level }));
+      v.round.library = WORDS.map((w, i) => ({ word: w.word, level: w.level, used: G.used.has(i) }))
+        .filter((w) => !G.settings.level || w.level === G.settings.level);
+    }
     if (role === 'truth' && r.card) v.round.def = r.card.def;
     if (role === 'guesser') v.round.myVote = r.votes[me.id] || null;
     if (G.phase === 'reveal') Object.assign(v.round, { def: r.card.def, truthId: r.truthId, votes: r.votes, gained: r.gained });
@@ -111,11 +114,28 @@ function action(p, b) {
     case 'choose':
       if (G.phase !== 'choose') throw new Error('现在不能选词');
       if (!r.candidates[b.index]) throw new Error('没有这个词');
-      r.card = r.candidates[b.index]; r.candidates = null; G.phase = 'explain';
+      r.card = r.candidates[b.index]; markUsed(r.card); r.candidates = null; G.phase = 'explain';
       break;
+    case 'rerollOne': {
+      if (G.phase !== 'choose') throw new Error('现在不能换');
+      const i = b.index;
+      if (!r.candidates[i]) throw new Error('没有这个词');
+      const [w] = drawWords(1, r.candidates.map((c) => c.word));
+      if (!w) throw new Error('这个难度没有更多词了');
+      r.candidates[i] = w;
+      break;
+    }
+    case 'pickWord': {
+      if (G.phase !== 'choose') throw new Error('现在不能选词');
+      const idx = WORDS.findIndex((w) => w.word === b.word);
+      if (idx < 0) throw new Error('词库里没有这个词');
+      G.used.add(idx);
+      r.card = WORDS[idx]; r.candidates = null; G.phase = 'explain';
+      break;
+    }
     case 'reroll':
       if (G.phase !== 'choose') throw new Error('现在不能换');
-      r.candidates = drawWords(3);
+      r.candidates = drawWords(3, r.candidates.map((c) => c.word));
       break;
     case 'swap':
       if (G.phase !== 'explain') throw new Error('现在不能换词');
