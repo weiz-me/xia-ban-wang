@@ -46,14 +46,14 @@ function startRound() {
   G.round = {
     guesserIds, actorIds,
     truthId: actorIds[Math.floor(Math.random() * actorIds.length)],
-    card: null, candidates: null, votes: {}, gained: {},
+    card: null, candidates: null, wordVotes: {}, votes: {}, gained: {},
   };
   newWord();
 }
 
 function newWord() {
   const r = G.round;
-  r.votes = {};
+  r.votes = {}; r.wordVotes = {};
   if (G.settings.pickMode === 'choose') { r.candidates = drawWords(3, r.card ? [r.card.word] : []); r.card = null; G.phase = 'choose'; }
   else { r.card = drawWords(1, r.card ? [r.card.word] : [])[0]; markUsed(r.card); r.candidates = null; G.phase = 'explain'; }
 }
@@ -67,6 +67,27 @@ function resolve() {
     if (t === r.truthId) { add(gid, 1); add(r.truthId, 1); } else add(t, 1);
   }
   G.phase = 'reveal';
+}
+
+// 选词投票：所有在线的本轮玩家都投了就自动定词
+function wordVoters() {
+  const r = G.round;
+  return [...r.guesserIds, ...r.actorIds].filter((id) => byId(id) && (online.get(id) || 0) > 0);
+}
+function maybeFinishWordVote() {
+  const r = G.round;
+  const voters = wordVoters();
+  if (voters.length && voters.every((id) => r.wordVotes[id])) finishWordVote();
+}
+function finishWordVote() {
+  const r = G.round;
+  const tally = r.candidates.map((w) => Object.values(r.wordVotes).filter((x) => x === w.word).length);
+  const max = Math.max(...tally);
+  const top = r.candidates.filter((w, i) => tally[i] === max);
+  r.card = top[Math.floor(Math.random() * top.length)];
+  markUsed(r.card);
+  r.candidates = null; r.wordVotes = {};
+  G.phase = 'explain';
 }
 
 function view(id) {
@@ -86,7 +107,10 @@ function view(id) {
     v.round = { guesserIds: r.guesserIds, actorIds: r.actorIds, votedIds: Object.keys(r.votes) };
     if (r.card) Object.assign(v.round, { word: r.card.word, hint: r.card.hint || '', level: r.card.level });
     if (G.phase === 'choose') {
-      v.round.candidates = r.candidates.map((w) => ({ word: w.word, hint: w.hint || '', level: w.level }));
+      v.round.candidates = r.candidates.map((w) => ({ word: w.word, hint: w.hint || '', level: w.level,
+        voters: Object.keys(r.wordVotes).filter((pid) => r.wordVotes[pid] === w.word) }));
+      v.round.myWordVote = me ? r.wordVotes[me.id] || null : null;
+      v.round.wordVoterIds = wordVoters();
       v.round.library = WORDS.map((w, i) => ({ word: w.word, level: w.level, used: G.used.has(i) }))
         .filter((w) => !G.settings.level || w.level === G.settings.level);
     }
@@ -111,10 +135,19 @@ function action(p, b) {
       if (G.phase !== 'lobby') throw new Error('已经开始了');
       startRound();
       break;
-    case 'choose':
-      if (G.phase !== 'choose') throw new Error('现在不能选词');
-      if (!r.candidates[b.index]) throw new Error('没有这个词');
-      r.card = r.candidates[b.index]; markUsed(r.card); r.candidates = null; G.phase = 'explain';
+    case 'wordVote': {
+      if (G.phase !== 'choose') throw new Error('现在不能投词');
+      if (!r.guesserIds.includes(p.id) && !r.actorIds.includes(p.id)) throw new Error('你这一轮没上场');
+      const w = r.candidates[b.index];
+      if (!w) throw new Error('没有这个词');
+      r.wordVotes[p.id] = w.word;
+      maybeFinishWordVote();
+      break;
+    }
+    case 'endWordVote':
+      host();
+      if (G.phase !== 'choose') throw new Error('现在不在选词');
+      finishWordVote();
       break;
     case 'rerollOne': {
       if (G.phase !== 'choose') throw new Error('现在不能换');
@@ -122,20 +155,28 @@ function action(p, b) {
       if (!r.candidates[i]) throw new Error('没有这个词');
       const [w] = drawWords(1, r.candidates.map((c) => c.word));
       if (!w) throw new Error('这个难度没有更多词了');
+      const old = r.candidates[i].word;
+      for (const pid of Object.keys(r.wordVotes)) if (r.wordVotes[pid] === old) delete r.wordVotes[pid];
       r.candidates[i] = w;
       break;
     }
-    case 'pickWord': {
+    case 'nominate': { // 从词库提名一个词并投给它
       if (G.phase !== 'choose') throw new Error('现在不能选词');
-      const idx = WORDS.findIndex((w) => w.word === b.word);
-      if (idx < 0) throw new Error('词库里没有这个词');
-      G.used.add(idx);
-      r.card = WORDS[idx]; r.candidates = null; G.phase = 'explain';
+      if (!r.guesserIds.includes(p.id) && !r.actorIds.includes(p.id)) throw new Error('你这一轮没上场');
+      const w = WORDS.find((x) => x.word === b.word);
+      if (!w) throw new Error('词库里没有这个词');
+      if (!r.candidates.some((c) => c.word === w.word)) {
+        if (r.candidates.length >= 8) throw new Error('候选词最多 8 个，先投现有的吧');
+        r.candidates.push(w);
+      }
+      r.wordVotes[p.id] = w.word;
+      maybeFinishWordVote();
       break;
     }
     case 'reroll':
       if (G.phase !== 'choose') throw new Error('现在不能换');
       r.candidates = drawWords(3, r.candidates.map((c) => c.word));
+      r.wordVotes = {};
       break;
     case 'swap':
       if (G.phase !== 'explain') throw new Error('现在不能换词');
@@ -223,7 +264,7 @@ const server = http.createServer(async (req, res) => {
       broadcast();
       req.on('close', () => {
         clients.delete(c);
-        if (c.id) { online.set(c.id, (online.get(c.id) || 1) - 1); broadcast(); }
+        if (c.id) { online.set(c.id, (online.get(c.id) || 1) - 1); if (G.phase === 'choose') maybeFinishWordVote(); broadcast(); }
       });
       return;
     }

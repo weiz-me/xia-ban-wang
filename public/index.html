@@ -66,6 +66,8 @@ ul.players li:last-child { border-bottom: 0; }
 .cands button { padding: 16px; font-size: 26px; font-weight: 800; }
 .cand { display: flex; gap: 8px; }
 .cand > button:first-child { flex: 1; }
+.cands button.mine { border-color: var(--accent); background: rgba(255,204,51,.18); }
+.vc { font-size: 15px; color: var(--accent); vertical-align: middle; }
 .cand .swap1 { width: 64px; flex: none; font-size: 15px; font-weight: 600; color: var(--muted); }
 .lib { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .lib button { width: auto; margin: 0; padding: 8px 12px; font-size: 17px; background: var(--card2); color: var(--ink); border: 2px solid var(--line); border-radius: 10px; }
@@ -186,13 +188,13 @@ function settingsCard(host) {
     <div class="set"><div class="label">题目难度 · ${LEVEL_NOTE[st.level]}</div>
       <div class="opts">${LEVELS.map(([l, nm]) => opt(st.level === l, nm, `set({level:${l}})`)).join('')}</div></div>
     <div class="set"><div class="label">出词方式</div>
-      <div class="opts">${opt(st.pickMode === 'choose', '大家从 3 个词里选', "set({pickMode:'choose'})")}${opt(st.pickMode === 'random', '随机出词', "set({pickMode:'random'})")}</div></div>
+      <div class="opts">${opt(st.pickMode === 'choose', '大家投票选词', "set({pickMode:'choose'})")}${opt(st.pickMode === 'random', '随机出词', "set({pickMode:'random'})")}</div></div>
     ${host ? '' : '<p class="sub" style="margin:10px 0 0">难度和出词方式由房主调整</p>'}
   </div>`;
 }
 
 const RULES = `<div class="rules">
-  <p>每个人自己选当 <b>猜者</b> 还是 <b>演员</b>。每轮大家一起选一个冷门词语或生僻字。</p>
+  <p>每个人自己选当 <b>猜者</b> 还是 <b>演员</b>。每轮大家投票选一个冷门词语或生僻字。</p>
   <p>演员里只有 <b>一个人</b> 手机上有真实解释，其他演员要 <b>当场瞎掰</b> 一个解释，越像真的越好。</p>
   <p>演员轮流向猜者解释，猜者可以追问。最后每个猜者各自选出说真话的人：</p>
   <p>✅ 猜对：这个猜者和老实人各 <b>+1</b><br>❌ 猜错：被选中的瞎掰者 <b>+1</b></p>
@@ -245,16 +247,24 @@ function render() {
     : role === 'watch' ? '你是中途加入的，下一轮参与。' : '这一轮你是 <b style="color:var(--accent)">演员</b>，选好词后才知道你是真是假。';
 
   if (S.phase === 'choose') {
-    $app.innerHTML = header() + `<div class="role"><h2>📝 大家来选词</h2>
+    const inRound = role === 'guesser' || role === 'truth' || role === 'bluff';
+    const votedN = r.wordVoterIds.filter((id) => r.candidates.some((c) => c.voters.includes(id))).length;
+    const waiting = r.wordVoterIds.filter((id) => !r.candidates.some((c) => c.voters.includes(id)));
+    $app.innerHTML = header() + `<div class="role"><h2>🗳️ 大家投票选词</h2>
         <p>${roleLine}</p>
-        <p class="sub" style="margin-top:8px">谁都可以点，选一个大家都<b>不太懂</b>的词。</p>
+        <p class="sub" style="margin-top:8px">投一个大家都<b>不太懂</b>的词。都投完后票最多的当选，平票随机。</p>
         <div class="cands">${r.candidates.map((c, i) => `<div class="cand">
-          <button onclick="act('choose',{index:${i}})">${esc(c.word)}<small>${c.hint ? esc(c.hint) + ' · ' : ''}${levelName(c.level)}</small></button>
+          <button class="${r.myWordVote === c.word ? 'mine' : ''}" ${inRound ? `onclick="act('wordVote',{index:${i}})"` : 'disabled'}>
+            ${esc(c.word)}${c.voters.length ? ` <span class="vc">${c.voters.length} 票</span>` : ''}
+            <small>${c.hint ? esc(c.hint) + ' · ' : ''}${levelName(c.level)}${c.voters.length ? ' · ' + names(c.voters) : ''}</small></button>
           <button class="swap1" onclick="act('rerollOne',{index:${i}})">换</button></div>`).join('')}</div>
-        <button class="ghost" onclick="act('reroll')">三个都换</button>${errHtml}</div>
+        <p class="sub" style="margin:12px 0 0">${votedN} / ${r.wordVoterIds.length} 人已投${waiting.length ? `，还差 ${names(waiting)}` : ''}</p>
+        <button class="ghost" onclick="act('reroll')">全部换一批</button>
+        ${host ? `<button class="ghost" onclick="act('endWordVote')">结束投票，按当前票数定词</button>` : ''}${errHtml}</div>
       <div class="card"><details ${libOpen ? 'open' : ''} ontoggle="libOpen=this.open">
-        <summary>从词库里挑（${r.library.length} 个，灰色是玩过的）</summary>
-        <div class="lib">${r.library.map((w) => `<button class="${w.used ? 'used' : ''}" onclick="act('pickWord',{word:'${esc(w.word)}'})">${esc(w.word)}</button>`).join('')}</div>
+        <summary>从词库里提名（${r.library.length} 个，灰色是玩过的）</summary>
+        <p class="sub" style="margin:8px 0 0">点一个词，它会加入候选，并且算你投它一票。</p>
+        <div class="lib">${r.library.map((w) => `<button class="${w.used ? 'used' : ''}" ${inRound ? `onclick="act('nominate',{word:'${esc(w.word)}'})"` : 'disabled'}>${esc(w.word)}</button>`).join('')}</div>
       </details></div>` + board + hostFoot;
     return;
   }
