@@ -6,16 +6,42 @@
 <title>瞎掰王</title>
 <style>
 :root {
-  --bg: #1b1530; --card: #2a2147; --card2: #352a5a; --ink: #f6f1ff; --muted: #b3a8d6;
-  --accent: #ffcc33; --truth: #3ddc97; --bluff: #ff6b8b; --guess: #6bb6ff; --line: #4a3d78;
+  color-scheme: light;
+  --bg: #f7f3ea; --card: rgba(255,255,255,.92); --card2: #efe9fb; --ink: #241a3d; --muted: #6c628c;
+  --accent: #ffc72c; --accent-ink: #9a6700; --truth: #129a63; --bluff: #d93a62; --guess: #2a73c9; --line: #ddd3f0;
+  --shade: rgba(60,30,120,.06); --wm: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%22150%22%3E%3Cg transform=%22rotate%28-18 120 75%29%22 font-family=%22PingFang SC,Microsoft YaHei,sans-serif%22 font-weight=%22800%22 font-size=%2232%22 fill=%22%235b3fb0%22 fill-opacity=%220.07%22%3E%3Ctext x=%2220%22 y=%2270%22%3E%E7%9E%8E%E6%8E%B0%E7%8E%8B%3C/text%3E%3Ctext x=%22140%22 y=%22145%22%3E%E7%9E%8E%E6%8E%B0%E7%8E%8B%3C/text%3E%3C/g%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1b1530; --card: rgba(42,33,71,.94); --card2: #352a5a; --ink: #f6f1ff; --muted: #b3a8d6;
+    --accent: #ffcc33; --accent-ink: #ffcc33; --truth: #3ddc97; --bluff: #ff6b8b; --guess: #6bb6ff; --line: #4a3d78;
+    --shade: rgba(0,0,0,.18); --wm: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%22150%22%3E%3Cg transform=%22rotate%28-18 120 75%29%22 font-family=%22PingFang SC,Microsoft YaHei,sans-serif%22 font-weight=%22800%22 font-size=%2232%22 fill=%22%23ffffff%22 fill-opacity=%220.045%22%3E%3Ctext x=%2220%22 y=%2270%22%3E%E7%9E%8E%E6%8E%B0%E7%8E%8B%3C/text%3E%3Ctext x=%22140%22 y=%22145%22%3E%E7%9E%8E%E6%8E%B0%E7%8E%8B%3C/text%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1b1530; --card: rgba(42,33,71,.94); --card2: #352a5a; --ink: #f6f1ff; --muted: #b3a8d6;
+  --accent: #ffcc33; --accent-ink: #ffcc33; --truth: #3ddc97; --bluff: #ff6b8b; --guess: #6bb6ff; --line: #4a3d78;
+  --shade: rgba(0,0,0,.18); --wm: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22240%22 height=%22150%22%3E%3Cg transform=%22rotate%28-18 120 75%29%22 font-family=%22PingFang SC,Microsoft YaHei,sans-serif%22 font-weight=%22800%22 font-size=%2232%22 fill=%22%23ffffff%22 fill-opacity=%220.045%22%3E%3Ctext x=%2220%22 y=%2270%22%3E%E7%9E%8E%E6%8E%B0%E7%8E%8B%3C/text%3E%3Ctext x=%22140%22 y=%22145%22%3E%E7%9E%8E%E6%8E%B0%E7%8E%8B%3C/text%3E%3C/g%3E%3C/svg%3E");
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--ink);
+html, body { margin: 0; background-color: var(--bg); color: var(--ink);
   font: 16px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
-body { padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+body { padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  background-image: var(--wm); background-attachment: fixed; background-size: 240px 150px; min-height: 100vh; }
+.theme-btn { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 12px; z-index: 10; width: auto; margin: 0;
+  padding: 6px 12px; font-size: 13px; border-radius: 999px; background: var(--card); color: var(--ink); border: 2px solid var(--line);
+  backdrop-filter: blur(6px); }
+.hero { text-align: center; margin: 28px 0 18px; }
+.hero h1 { font-size: 56px; letter-spacing: 8px; margin: 0; line-height: 1.1;
+  background: linear-gradient(135deg, var(--guess), var(--bluff) 55%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero h1 span { color: inherit; }
+.hero .sub { margin: 6px 0 0; font-size: 15px; }
+.hero .masks { font-size: 30px; letter-spacing: 6px; margin-bottom: 4px; }
 main { max-width: 480px; margin: 0 auto; }
 h1 { font-size: 34px; margin: 8px 0 2px; letter-spacing: 2px; }
-h1 span { color: var(--accent); }
+h1 span { color: var(--accent-ink); }
 .sub { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
 .card { background: var(--card); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
 .label { font-size: 13px; color: var(--muted); letter-spacing: 1px; }
@@ -34,9 +60,9 @@ ul.players li:last-child { border-bottom: 0; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--truth); flex: none; }
 .dot.off { background: #666; }
 .name { flex: 1; min-width: 6em; }
-.score { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.score { font-weight: 700; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
 .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card2); color: var(--muted); white-space: nowrap; }
-.tag.g { color: var(--guess); } .tag.a { color: var(--accent); } .tag.t { color: var(--truth); } .tag.b { color: var(--bluff); }
+.tag.g { color: var(--guess); } .tag.a { color: var(--accent-ink); } .tag.t { color: var(--truth); } .tag.b { color: var(--bluff); }
 .word { font-size: 44px; font-weight: 800; text-align: center; margin: 6px 0; word-break: break-word; line-height: 1.2; }
 .word.long { font-size: 30px; }
 .hint { text-align: center; color: var(--muted); }
@@ -72,8 +98,8 @@ ul.players li:last-child { border-bottom: 0; }
 .cand > button { border: 0 !important; border-radius: 0 !important; }
 .cand > button:first-child { flex: 1; }
 .cands button.mine { border-color: var(--accent); background: rgba(255,204,51,.18); }
-.vc { font-size: 15px; color: var(--accent); vertical-align: middle; }
-.cand .swap1 { width: 100%; padding: 6px; font-size: 13px; font-weight: 600; color: var(--muted); background: rgba(0,0,0,.18) !important; border-top: 1px solid var(--line) !important; }
+.vc { font-size: 15px; color: var(--accent-ink); vertical-align: middle; }
+.cand .swap1 { width: 100%; padding: 6px; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--shade) !important; border-top: 1px solid var(--line) !important; }
 .lib { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .lib button { width: auto; margin: 0; padding: 8px 12px; font-size: 17px; background: var(--card2); color: var(--ink); border: 2px solid var(--line); border-radius: 10px; }
 .lib button.used { opacity: .4; }
@@ -96,9 +122,25 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 </style>
 </head>
 <body>
+<button class="theme-btn" id="themeBtn" onclick="cycleTheme()"></button>
 <main id="app"></main>
 <script>
 const $app = document.getElementById('app');
+// 主题：auto 跟随系统 · light 白天 · dark 夜间（每台手机自己记住）
+const THEMES = { auto: '🌓 自动', light: '☀️ 白天', dark: '🌙 夜间' };
+let theme = 'auto';
+try { theme = localStorage.getItem('xbw-theme') || 'auto'; } catch {}
+function applyTheme() {
+  if (theme === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('themeBtn').textContent = THEMES[theme];
+}
+function cycleTheme() {
+  theme = { auto: 'light', light: 'dark', dark: 'auto' }[theme] || 'auto';
+  try { localStorage.setItem('xbw-theme', theme); } catch {}
+  applyTheme();
+}
+applyTheme();
 let myId = null;
 try { myId = localStorage.getItem('xbw-id'); } catch {}
 let libOpen = false, S = null, err = '', es = null, revealDef = false, roundKey = '', selected = null;
@@ -222,7 +264,7 @@ function render() {
   const errHtml = `<div class="err">${esc(err)}</div>`;
 
   if (!S.me) {
-    $app.innerHTML = `<h1>瞎掰<span>王</span></h1><p class="sub">一本正经地胡说八道</p>
+    $app.innerHTML = `<div class="hero"><div class="masks">🎭🤥😇</div><h1>瞎掰王</h1><p class="sub">一本正经地胡说八道</p></div>
       <div class="card"><div class="label">你的名字</div>
         <input id="name" maxlength="10" placeholder="比如：小王" autocomplete="off">
         <button onclick="join()">加入游戏</button>${errHtml}</div>
@@ -234,7 +276,7 @@ function render() {
 
   const host = S.me.isHost;
   if (S.phase === 'lobby') {
-    $app.innerHTML = `<h1>瞎掰<span>王</span></h1><p class="sub">你好，${esc(S.me.name)}。让朋友打开同一个网址加入。</p>
+    $app.innerHTML = `<div class="hero"><div class="masks">🎭🤥😇</div><h1>瞎掰王</h1><p class="sub">你好，${esc(S.me.name)}。让朋友打开同一个网址加入。</p></div>
       ${prefCard('我要当')}
       <div class="card"><div class="label">玩家 ${S.players.length} 人</div>${scoreboard(host)}
         ${host ? `<button onclick="act('start')">${S.roundNo ? '继续游戏' : '开始游戏'}</button>
@@ -253,7 +295,7 @@ function render() {
       <button class="ghost" onclick="act('lobby')">回大厅</button></div>` : '';
   const board = `<div class="card"><div class="label">比分</div>${scoreboard(false)}</div>`;
   const roleLine = role === 'guesser' ? '这一轮你是 <b style="color:var(--guess)">猜者</b>。'
-    : role === 'watch' ? '你是中途加入的，下一轮参与。' : '这一轮你是 <b style="color:var(--accent)">演员</b>，选好词后才知道你是真是假。';
+    : role === 'watch' ? '你是中途加入的，下一轮参与。' : '这一轮你是 <b style="color:var(--accent-ink)">演员</b>，选好词后才知道你是真是假。';
 
   if (S.phase === 'choose') {
     const inRound = role === 'guesser' || role === 'truth' || role === 'bluff';
