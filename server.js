@@ -21,7 +21,7 @@ const G = {
   used: new Set(),
   settings: {
     level: 1, // 0 混合 · 1 简单 · 2 中等 · 3 困难
-    kind: 'all', // all 全部 · short 短的 · long 长的 · s 有故事 · a 动植物神兽 · o 器物建筑 · p 称谓年龄官职 · d 方言
+    kind: 'all', // all 全部 · short 短的 · long 长的 · 其余见 words.js 的标签
     pickMode: 'choose', // choose 大家投票选词 · random 随机
   },
 };
@@ -32,7 +32,7 @@ const byId = (id) => G.players.find((p) => p.id === id);
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // 从当前难度里抽 k 个没玩过的词（都玩过后重新开始）。exclude: 不要的词；只有真正选中的词才记为玩过
-const KINDS = ['all', 'short', 'long', 's', 'a', 'o', 'p', 'd'];
+const KINDS = ['all', 'short', 'long', 's', 'a', 'o', 'p', 'd', 'f', 'b', 't', 'g', 'x', 'j'];
 const len = (w) => [...w.word].length;
 function matchKind(w, kind) {
   if (kind === 'all') return true;
