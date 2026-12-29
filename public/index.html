@@ -27,21 +27,20 @@ button { font: inherit; font-weight: 600; border: 0; border-radius: 14px; paddin
 button.ghost { background: transparent; color: var(--muted); border: 2px solid var(--line); }
 button.small { width: auto; padding: 6px 10px; font-size: 13px; margin: 0; border-radius: 10px; }
 button:disabled { opacity: .45; }
-.row { display: flex; gap: 10px; align-items: center; }
-.row > * { flex: 1; }
 .err { color: var(--bluff); min-height: 1.5em; font-size: 14px; margin-top: 6px; }
 ul.players { list-style: none; margin: 8px 0 0; padding: 0; }
-ul.players li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+ul.players li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 ul.players li:last-child { border-bottom: 0; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--truth); flex: none; }
 .dot.off { background: #666; }
-.name { flex: 1; }
+.name { flex: 1; min-width: 6em; }
 .score { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
-.tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card2); color: var(--muted); }
-.word { font-size: 40px; font-weight: 800; text-align: center; margin: 6px 0; word-break: break-word; line-height: 1.2; }
-.word.long { font-size: 24px; }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card2); color: var(--muted); white-space: nowrap; }
+.tag.g { color: var(--guess); } .tag.a { color: var(--accent); } .tag.t { color: var(--truth); } .tag.b { color: var(--bluff); }
+.word { font-size: 44px; font-weight: 800; text-align: center; margin: 6px 0; word-break: break-word; line-height: 1.2; }
+.word.long { font-size: 30px; }
 .hint { text-align: center; color: var(--muted); }
-.role { border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+.role { border-radius: 18px; padding: 18px; margin-bottom: 14px; background: var(--card); }
 .role h2 { margin: 0 0 6px; font-size: 22px; }
 .role p { margin: 6px 0 0; }
 .role.truth { background: rgba(61,220,151,.15); border: 2px solid var(--truth); }
@@ -50,20 +49,35 @@ ul.players li:last-child { border-bottom: 0; }
 .def { font-size: 18px; background: var(--bg); border-radius: 12px; padding: 12px; margin-top: 10px; }
 .hide-wrap { position: relative; }
 .cover { position: absolute; inset: 0; background: var(--card2); border-radius: 12px; display: grid; place-items: center;
-  color: var(--muted); font-size: 14px; cursor: pointer; }
-.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pick button { margin: 0; background: var(--card2); color: var(--ink); border: 2px solid var(--line); padding: 18px 8px; font-size: 18px; }
-.pick button.sel { border-color: var(--guess); background: rgba(107,182,255,.2); }
+  color: var(--muted); font-size: 14px; cursor: pointer; text-align: center; padding: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.grid2 button, .opts button, .cands button { margin: 0; background: var(--card2); color: var(--ink); border: 2px solid var(--line); }
+.grid2 button { padding: 18px 8px; font-size: 18px; }
+.grid2 button.sel, .opts button.sel { border-color: var(--accent); background: rgba(255,204,51,.18); }
+.opts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 8px; }
+.opts button { padding: 10px 4px; font-size: 15px; }
+.opts button:disabled { opacity: 1; }
+.pref { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.pref button { margin: 0; padding: 16px 8px; font-size: 18px; background: var(--card2); color: var(--ink); border: 2px solid var(--line); }
+.pref button small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.pref button.g.sel { border-color: var(--guess); background: rgba(107,182,255,.2); }
+.pref button.a.sel { border-color: var(--accent); background: rgba(255,204,51,.18); }
+.cands { display: grid; gap: 10px; margin-top: 10px; }
+.cands button { padding: 16px; font-size: 26px; font-weight: 800; }
+.cands button small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.set { margin-top: 16px; }
+.set:first-of-type { margin-top: 0; }
+.summary { background: var(--bg); border-radius: 12px; padding: 10px 12px; margin-top: 12px; font-size: 14px; }
+.summary.warn { color: var(--bluff); }
 .result { text-align: center; font-size: 22px; font-weight: 800; margin: 4px 0 10px; }
-.gain { color: var(--truth); font-weight: 700; margin-left: 4px; }
+.gain { color: var(--truth); font-weight: 700; }
+.votes { list-style: none; padding: 0; margin: 10px 0 0; }
+.votes li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.votes li:last-child { border-bottom: 0; }
+.ok { color: var(--truth); } .no { color: var(--bluff); }
 .rules { color: var(--muted); font-size: 14px; }
 .rules b { color: var(--ink); }
 details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
-.levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
-.levels button { margin: 0; padding: 10px 4px; background: var(--card2); color: var(--ink); border: 2px solid var(--line); font-size: 15px; }
-.levels button.sel { border-color: var(--accent); background: rgba(255,204,51,.18); }
-.levels button:disabled { opacity: 1; }
-.lv { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--card2); color: var(--accent); margin-left: 6px; }
 .foot { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 .foot button { width: auto; flex: 1; min-width: 120px; }
 </style>
@@ -74,10 +88,12 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 const $app = document.getElementById('app');
 let myId = null;
 try { myId = localStorage.getItem('xbw-id'); } catch {}
-let S = null, err = '', es = null, revealDef = false, lastRound = 0, selected = null;
+let S = null, err = '', es = null, revealDef = false, roundKey = '', selected = null;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nameOf = (id) => S.players.find((p) => p.id === id)?.name || '?';
+const names = (ids) => ids.map((id) => esc(nameOf(id))).join('、');
+const mePlayer = () => S.players.find((p) => p.id === S.me.id);
 
 async function post(url, body) {
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -89,13 +105,15 @@ async function act(type, extra = {}) {
   try { err = ''; await post('/api/action', { id: myId, type, ...extra }); }
   catch (e) { err = e.message; render(); }
 }
+const set = (obj) => act('settings', obj);
 function connect() {
   if (es) es.close();
   es = new EventSource('/events?id=' + encodeURIComponent(myId || ''));
   es.onmessage = (e) => {
     S = JSON.parse(e.data);
     if (myId && !S.me) { myId = null; try { localStorage.removeItem('xbw-id'); } catch {} connect(); return; }
-    if (S.roundNo !== lastRound) { lastRound = S.roundNo; revealDef = false; selected = null; }
+    const key = S.roundNo + '|' + (S.round?.word || '');
+    if (key !== roundKey) { roundKey = key; revealDef = false; selected = null; err = ''; }
     render();
   };
 }
@@ -112,39 +130,74 @@ async function leave() {
   catch (e) { err = e.message; render(); }
 }
 
+const LEVELS = [[1, '简单'], [2, '中等'], [3, '困难'], [0, '混合']];
+const LEVEL_NOTE = { 1: '常被误解的成语和词', 2: '冷门词语、古称', 3: '生僻字、神兽、古器物', 0: '三种难度随机' };
+const levelName = (l) => LEVELS.find((x) => x[0] === l)[1];
+
+function roleTag(p) {
+  const r = S.round;
+  if (!r || S.phase === 'lobby' || S.phase === 'reveal' && !r.actorIds.includes(p.id) && !r.guesserIds.includes(p.id)) {
+    return p.pref === 'guess' ? '<span class="tag g">猜</span>' : '<span class="tag a">演</span>';
+  }
+  if (r.guesserIds.includes(p.id)) return `<span class="tag g">猜${S.phase === 'explain' && r.votedIds.includes(p.id) ? ' ✓' : ''}</span>`;
+  if (S.phase === 'reveal' && p.id === r.truthId) return '<span class="tag t">老实人</span>';
+  if (S.phase === 'reveal' && r.actorIds.includes(p.id)) return '<span class="tag b">瞎掰</span>';
+  if (r.actorIds.includes(p.id)) return '<span class="tag a">演</span>';
+  return '<span class="tag">下轮加入</span>';
+}
+
 function scoreboard(showKick) {
   const ps = [...S.players].sort((a, b) => b.score - a.score);
   const g = S.round?.gained || {};
   return `<ul class="players">${ps.map((p) => `
     <li><span class="dot ${p.online ? '' : 'off'}"></span>
       <span class="name">${esc(p.name)}${p.id === S.me?.id ? ' <span class="tag">我</span>' : ''}${p.isHost ? ' <span class="tag">房主</span>' : ''}</span>
+      ${roleTag(p)}
       ${S.phase === 'reveal' && g[p.id] ? `<span class="gain">+${g[p.id]}</span>` : ''}
       <span class="score">${p.score}</span>
       ${showKick && p.id !== S.me.id ? `<button class="small ghost" onclick="act('kick',{targetId:'${p.id}'})">移除</button>` : ''}
     </li>`).join('')}</ul>`;
 }
 
-const LEVELS = [[1, '简单'], [2, '中等'], [3, '困难'], [0, '混合']];
-const LEVEL_NOTE = { 1: '常被误解的成语和词', 2: '冷门词语、古称', 3: '生僻字、神兽、古器物', 0: '三种难度随机' };
-const levelName = (l) => LEVELS.find((x) => x[0] === l)[1];
-function levelPicker(host) {
-  return `<div class="card"><div class="label">题目难度 · ${LEVEL_NOTE[S.level]}</div>
-    <div class="levels">${LEVELS.map(([l, n]) => `<button class="${S.level === l ? 'sel' : ''}" ${host ? `onclick="act('level',{level:${l}})"` : 'disabled'}>${n}</button>`).join('')}</div>
-    ${host ? '' : '<p class="sub" style="margin:8px 0 0">由房主选择</p>'}</div>`;
+// 每个人自己选：猜者 or 演员
+function prefCard(title) {
+  const mine = mePlayer().pref;
+  const g = S.players.filter((p) => p.pref === 'guess').length;
+  const a = S.players.length - g;
+  const warn = !g ? '还没有人当猜者' : a < 2 ? '至少要 2 个演员（1 真 1 假）' : '';
+  return `<div class="card"><div class="label">${title}</div>
+    <div class="pref">
+      <button class="g ${mine === 'guess' ? 'sel' : ''}" onclick="act('pref',{pref:'guess'})">🔍 猜者<small>听解释，找出老实人</small></button>
+      <button class="a ${mine !== 'guess' ? 'sel' : ''}" onclick="act('pref',{pref:'act'})">🎭 演员<small>讲解释，真的或瞎掰</small></button>
+    </div>
+    <div class="summary ${warn ? 'warn' : ''}">${g} 人猜 · ${a} 人演${warn ? ` —— ${warn}` : `（1 真 ${a - 1} 假）`}</div></div>`;
+}
+
+function settingsCard(host) {
+  const st = S.settings;
+  const opt = (sel, label, js) => `<button class="${sel ? 'sel' : ''}" ${host ? `onclick="${js}"` : 'disabled'}>${label}</button>`;
+  return `<div class="card">
+    <div class="set"><div class="label">题目难度 · ${LEVEL_NOTE[st.level]}</div>
+      <div class="opts">${LEVELS.map(([l, nm]) => opt(st.level === l, nm, `set({level:${l}})`)).join('')}</div></div>
+    <div class="set"><div class="label">出词方式</div>
+      <div class="opts">${opt(st.pickMode === 'choose', '大家从 3 个词里选', "set({pickMode:'choose'})")}${opt(st.pickMode === 'random', '随机出词', "set({pickMode:'random'})")}</div></div>
+    ${host ? '' : '<p class="sub" style="margin:10px 0 0">难度和出词方式由房主调整</p>'}
+  </div>`;
 }
 
 const RULES = `<div class="rules">
-  <p>每轮一人当 <b>猜者</b>，其他人都会看到同一个冷门词语或生僻字。</p>
-  <p>其中只有 <b>一个人</b> 手机上有真实解释，其他人都要 <b>当场瞎掰</b> 一个解释，越像真的越好。</p>
-  <p>大家轮流向猜者解释，猜者可以追问。最后猜者选出说真话的人：</p>
-  <p>✅ 猜对：猜者和老实人各 <b>+1</b><br>❌ 猜错：被选中的瞎掰者 <b>+1</b></p>
+  <p>每个人自己选当 <b>猜者</b> 还是 <b>演员</b>。每轮大家一起选一个冷门词语或生僻字。</p>
+  <p>演员里只有 <b>一个人</b> 手机上有真实解释，其他演员要 <b>当场瞎掰</b> 一个解释，越像真的越好。</p>
+  <p>演员轮流向猜者解释，猜者可以追问。最后每个猜者各自选出说真话的人：</p>
+  <p>✅ 猜对：这个猜者和老实人各 <b>+1</b><br>❌ 猜错：被选中的瞎掰者 <b>+1</b></p>
 </div>`;
 
-function wordBlock() {
-  const w = S.round.word;
-  return `<div class="card"><div class="label">第 ${S.roundNo} 轮 · 猜者：${esc(nameOf(S.round.guesserId))}<span class="lv">${levelName(S.round.level)}</span></div>
-    <div class="word ${w.length > 5 ? 'long' : ''}">${esc(w)}</div>
-    ${S.round.hint ? `<div class="hint">${esc(S.round.hint)}</div>` : ''}</div>`;
+function header() {
+  const r = S.round;
+  return `<div class="card"><div class="label">第 ${S.roundNo} 轮 · 猜：${names(r.guesserIds)}</div>
+    ${r.word ? `<div class="word ${r.word.length > 4 ? 'long' : ''}">${esc(r.word)}</div>
+    <div class="hint">${r.hint ? esc(r.hint) + ' · ' : ''}${levelName(r.level)}</div>`
+    : `<div class="word" style="font-size:28px;color:var(--muted)">选词中…</div>`}</div>`;
 }
 
 function render() {
@@ -158,68 +211,92 @@ function render() {
         <button onclick="join()">加入游戏</button>${errHtml}</div>
       ${S.players.length ? `<div class="card"><div class="label">已加入 ${S.players.length} 人</div>${scoreboard(false)}</div>` : ''}
       <div class="card"><details open><summary>怎么玩</summary>${RULES}</details></div>`;
-    const n = document.getElementById('name');
-    n.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+    document.getElementById('name').addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
     return;
   }
 
   const host = S.me.isHost;
   if (S.phase === 'lobby') {
-    const enough = S.players.length >= S.minPlayers;
     $app.innerHTML = `<h1>瞎掰<span>王</span></h1><p class="sub">你好，${esc(S.me.name)}。让朋友打开同一个网址加入。</p>
+      ${prefCard('我要当')}
       <div class="card"><div class="label">玩家 ${S.players.length} 人</div>${scoreboard(host)}
-        ${host ? `<button ${enough ? '' : 'disabled'} onclick="act('start')">${enough ? (S.roundNo ? '继续游戏' : '开始游戏') : `至少 ${S.minPlayers} 人才能开始`}</button>
+        ${host ? `<button onclick="act('start')">${S.roundNo ? '继续游戏' : '开始游戏'}</button>
                    ${S.roundNo ? `<button class="ghost" onclick="act('resetScores')">分数清零</button>` : ''}`
                : '<p class="sub" style="margin:12px 0 0">等房主开始…</p>'}
         ${errHtml}</div>
-      ${levelPicker(host)}
+      ${settingsCard(host)}
       <div class="card"><details ${S.roundNo ? '' : 'open'}><summary>怎么玩</summary>${RULES}</details></div>
       <div class="foot"><button class="ghost" onclick="leave()">退出</button></div>`;
     return;
   }
 
-  const r = S.round;
-  let roleHtml = '';
+  const r = S.round, role = S.myRole;
+  const hostFoot = host ? `<div class="foot">
+      ${S.phase === 'explain' ? `<button class="ghost" onclick="act('reveal')">直接揭晓</button>` : ''}
+      <button class="ghost" onclick="act('lobby')">回大厅</button></div>` : '';
+  const board = `<div class="card"><div class="label">比分</div>${scoreboard(false)}</div>`;
+  const roleLine = role === 'guesser' ? '这一轮你是 <b style="color:var(--guess)">猜者</b>。'
+    : role === 'watch' ? '你是中途加入的，下一轮参与。' : '这一轮你是 <b style="color:var(--accent)">演员</b>，选好词后才知道你是真是假。';
+
+  if (S.phase === 'choose') {
+    $app.innerHTML = header() + `<div class="role"><h2>📝 大家来选词</h2>
+        <p>${roleLine}</p>
+        <p class="sub" style="margin-top:8px">谁都可以点，选一个大家都<b>不太懂</b>的词。</p>
+        <div class="cands">${r.candidates.map((c, i) => `<button onclick="act('choose',{index:${i}})">${esc(c.word)}<small>${c.hint ? esc(c.hint) + ' · ' : ''}${levelName(c.level)}</small></button>`).join('')}</div>
+        <button class="ghost" onclick="act('reroll')">换一批</button>${errHtml}</div>` + board + hostFoot;
+    return;
+  }
+
   if (S.phase === 'explain') {
-    if (!S.myRole) {
-      roleHtml = `<div class="role"><h2>观战中</h2><p>你是中途加入的，下一轮开始参与。</p></div>`;
-    } else if (S.myRole === 'guesser') {
-      const cands = S.players.filter((p) => p.id !== r.guesserId && r.ids.includes(p.id));
-      roleHtml = `<div class="role guesser"><h2>🔍 你是猜者</h2>
-        <p>让大家轮流给你解释这个词，可以随便追问。只有一个人说的是真的。</p></div>
+    let body = '';
+    if (role === 'guesser') {
+      const voted = r.myVote;
+      const waiting = r.guesserIds.filter((id) => !r.votedIds.includes(id));
+      body = `<div class="role guesser"><h2>🔍 你是猜者</h2>
+        <p>让演员们轮流给你解释这个词，可以随便追问。只有一个人说的是真的。</p></div>
         <div class="card"><div class="label">谁说的是真的？</div>
-          <div class="pick" style="margin-top:10px">${cands.map((p) => `<button class="${selected === p.id ? 'sel' : ''}" onclick="selected='${p.id}';render()">${esc(p.name)}</button>`).join('')}</div>
-          <button ${selected ? '' : 'disabled'} onclick="act('pick',{targetId:selected})">${selected ? `就是 ${esc(nameOf(selected))}！` : '先选一个人'}</button>
-          <button class="ghost" onclick="act('swap')">换个词</button>${errHtml}</div>`;
-    } else if (S.myRole === 'truth') {
-      roleHtml = `<div class="role truth"><h2>😇 你是老实人</h2>
+          <div class="grid2">${r.actorIds.map((id) => `<button class="${(selected || voted) === id ? 'sel' : ''}" onclick="selected='${id}';render()">${esc(nameOf(id))}</button>`).join('')}</div>
+          <button ${selected && selected !== voted ? '' : 'disabled'} onclick="act('vote',{targetId:selected})">${
+            voted && (!selected || selected === voted) ? `已选 ${esc(nameOf(voted))}` : selected ? `就是 ${esc(nameOf(selected))}！` : '先选一个人'}</button>
+          ${voted && waiting.length ? `<p class="sub" style="margin:10px 0 0">等 ${names(waiting)} 选完就揭晓，揭晓前可以改。</p>` : ''}
+          ${errHtml}</div>`;
+    } else if (role === 'truth') {
+      body = `<div class="role truth"><h2>😇 你是老实人</h2>
         <p>你知道真实意思。用自己的话讲出来，别让猜者觉得你在瞎编。</p>
         <div class="hide-wrap"><div class="def">${esc(r.def)}</div>
           ${revealDef ? '' : `<div class="cover" onclick="revealDef=true;render()">点一下查看真实意思（别让别人看到）</div>`}</div></div>`;
-    } else {
-      roleHtml = `<div class="role bluff"><h2>🤥 你要瞎掰</h2>
+    } else if (role === 'bluff') {
+      body = `<div class="role bluff"><h2>🤥 你要瞎掰</h2>
         <p>你不知道这个词的意思。现编一个，说得越像真的越好！</p>
-        <p class="sub" style="margin-top:8px">骗到猜者选你，你就 +1。</p></div>`;
+        <p class="sub" style="margin-top:8px">每骗到一个猜者选你，你就 +1。</p></div>`;
+    } else {
+      body = `<div class="role"><h2>👀 观战中</h2><p>你是中途加入的，下一轮参与。演员：${names(r.actorIds)}</p></div>`;
     }
-    $app.innerHTML = wordBlock() + roleHtml +
-      `<div class="card"><div class="label">比分</div>${scoreboard(false)}</div>` +
-      (host ? `<div class="foot">${S.myRole !== 'guesser' ? `<button class="ghost" onclick="act('swap')">换个词</button>` : ''}<button class="ghost" onclick="act('lobby')">回大厅</button></div>${S.myRole === 'guesser' ? '' : errHtml}` : '');
+    $app.innerHTML = header() + body + `<div class="card"><div class="label">猜的进度</div>
+      <p style="margin:6px 0 0">${r.votedIds.length} / ${r.guesserIds.length} 人已选</p>
+      <button class="ghost" onclick="act('swap')">这个词有人知道，换一个</button>
+      ${role === 'guesser' ? '' : errHtml}</div>` + board + hostFoot;
     return;
   }
 
   // reveal
-  const correct = r.pickId === r.truthId;
-  $app.innerHTML = wordBlock() + `
+  const right = r.guesserIds.filter((id) => r.votes[id] === r.truthId).length;
+  const total = r.guesserIds.length;
+  const verdict = total === 1 ? (right ? '✅ 猜对了！' : '❌ 被骗了！') : `${right} / ${total} 人猜对`;
+  $app.innerHTML = header() + `
     <div class="card">
-      <div class="result">${correct ? '✅ 猜对了！' : '❌ 被骗了！'}</div>
-      <p style="text-align:center;margin:0">${esc(nameOf(r.guesserId))} 选了 <b>${esc(nameOf(r.pickId))}</b>，
-        老实人是 <b style="color:var(--truth)">${esc(nameOf(r.truthId))}</b></p>
+      <div class="result">${verdict}</div>
+      <p style="text-align:center;margin:0">老实人是 <b style="color:var(--truth)">${esc(nameOf(r.truthId))}</b></p>
+      <ul class="votes">${r.guesserIds.map((id) => {
+        const t = r.votes[id];
+        return `<li>${esc(nameOf(id))} → ${t ? `<b class="${t === r.truthId ? 'ok' : 'no'}">${esc(nameOf(t))} ${t === r.truthId ? '✓' : '✗'}</b>` : '<span class="sub">没选</span>'}</li>`;
+      }).join('')}</ul>
       <div class="label" style="margin-top:14px">真实意思</div>
       <div class="def">${esc(r.def)}</div>
-      <button onclick="act('next')">下一轮</button>
-      ${host ? `<button class="ghost" onclick="act('lobby')">回大厅</button>` : ''}${errHtml}
     </div>
-    <div class="card"><div class="label">比分</div>${scoreboard(false)}</div>`;
+    ${prefCard('下一轮我要当')}
+    <div class="card" style="padding-top:8px"><button onclick="act('next')">下一轮</button>
+      ${host ? `<button class="ghost" onclick="act('lobby')">回大厅（改设置）</button>` : ''}${errHtml}</div>` + board;
 }
 
 render();

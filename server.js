@@ -1,4 +1,4 @@
-// 瞎掰王 —— 大家都用手机加入。每轮一人当猜者，其余人里只有一个人知道词的真实意思，其他人瞎掰。
+// 瞎掰王 —— 大家都用手机加入，每人自己选当猜者还是演员。演员里只有一个知道真实意思，其他人瞎掰。
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -8,54 +8,66 @@ const WORDS = require('./words');
 
 const PORT = process.env.PORT || 3100;
 const PUB = path.join(__dirname, 'public');
-const MAX_PLAYERS = 12;
+const MAX_PLAYERS = 16;
 
 const G = {
-  players: [], // {id, name, score}
+  players: [], // {id, name, score, pref: 'guess' | 'act'}
   hostId: null,
-  phase: 'lobby', // lobby | explain | reveal
+  phase: 'lobby', // lobby | choose | explain | reveal
   roundNo: 0,
-  guesserIdx: -1,
-  round: null, // {guesserId, truthId, card, pickId, gained: {id: pts}}
+  round: null,
   used: new Set(),
-  level: 1, // 0 混合 · 1 简单 · 2 中等 · 3 困难
-  history: [],
+  settings: {
+    level: 1, // 0 混合 · 1 简单 · 2 中等 · 3 困难
+    pickMode: 'choose', // choose 大家从 3 个词里选 · random 随机
+  },
 };
 
 const clients = new Set();
 const online = new Map();
 const byId = (id) => G.players.find((p) => p.id === id);
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-function drawCard() {
-  const pool = WORDS.map((w, i) => i).filter((i) => !G.level || WORDS[i].level === G.level);
+// 从当前难度里抽 k 个没用过的词（用完一轮后重新洗牌）
+function drawWords(k) {
+  const pool = WORDS.map((w, i) => i).filter((i) => !G.settings.level || WORDS[i].level === G.settings.level);
   let fresh = pool.filter((i) => !G.used.has(i));
-  if (!fresh.length) { for (const i of pool) G.used.delete(i); fresh = pool; }
-  const i = fresh[Math.floor(Math.random() * fresh.length)];
-  G.used.add(i);
-  return WORDS[i];
+  if (fresh.length < k) { for (const i of pool) G.used.delete(i); fresh = pool.slice(); }
+  const out = shuffle(fresh).slice(0, k);
+  for (const i of out) G.used.add(i);
+  return out.map((i) => WORDS[i]);
 }
 
 function startRound() {
-  if (G.players.length < 3) throw new Error('至少需要 3 个人');
-  G.guesserIdx = (G.guesserIdx + 1) % G.players.length;
-  const guesser = G.players[G.guesserIdx];
-  const others = G.players.filter((p) => p.id !== guesser.id);
-  const truth = others[Math.floor(Math.random() * others.length)];
+  const guesserIds = G.players.filter((p) => p.pref === 'guess').map((p) => p.id);
+  const actorIds = G.players.filter((p) => p.pref !== 'guess').map((p) => p.id);
+  if (!guesserIds.length) throw new Error('还没有人选当猜者');
+  if (actorIds.length < 2) throw new Error('至少要 2 个演员（1 真 1 假）');
   G.roundNo++;
-  G.phase = 'explain';
-  G.round = { guesserId: guesser.id, truthId: truth.id, card: drawCard(), pickId: null, gained: {}, ids: G.players.map((p) => p.id) };
+  G.round = {
+    guesserIds, actorIds,
+    truthId: actorIds[Math.floor(Math.random() * actorIds.length)],
+    card: null, candidates: null, votes: {}, gained: {},
+  };
+  newWord();
 }
 
-function pick(targetId) {
+function newWord() {
   const r = G.round;
-  const target = byId(targetId);
-  if (!target || targetId === r.guesserId || !r.ids.includes(targetId)) throw new Error('选错人了');
-  r.pickId = targetId;
+  r.votes = {};
+  if (G.settings.pickMode === 'choose') { r.card = null; r.candidates = drawWords(3); G.phase = 'choose'; }
+  else { r.card = drawWords(1)[0]; r.candidates = null; G.phase = 'explain'; }
+}
+
+function resolve() {
+  const r = G.round;
   const add = (id, n) => { const p = byId(id); if (p) { p.score += n; r.gained[id] = (r.gained[id] || 0) + n; } };
-  if (targetId === r.truthId) { add(r.guesserId, 1); add(r.truthId, 1); }
-  else add(targetId, 1);
+  for (const gid of r.guesserIds) {
+    const t = r.votes[gid];
+    if (!t) continue;
+    if (t === r.truthId) { add(gid, 1); add(r.truthId, 1); } else add(t, 1);
+  }
   G.phase = 'reveal';
-  G.history.unshift({ roundNo: G.roundNo, word: r.card.word, correct: targetId === r.truthId });
 }
 
 function view(id) {
@@ -65,17 +77,19 @@ function view(id) {
     phase: G.phase,
     roundNo: G.roundNo,
     me: me ? { id: me.id, name: me.name, isHost: me.id === G.hostId } : null,
-    players: G.players.map((p) => ({ id: p.id, name: p.name, score: p.score, online: (online.get(p.id) || 0) > 0, isHost: p.id === G.hostId })),
-    minPlayers: 3,
-    level: G.level,
+    players: G.players.map((p) => ({ id: p.id, name: p.name, score: p.score, pref: p.pref, online: (online.get(p.id) || 0) > 0, isHost: p.id === G.hostId })),
+    settings: G.settings,
+    maxPlayers: MAX_PLAYERS,
   };
   if (r) {
-    v.round = { guesserId: r.guesserId, ids: r.ids, word: r.card.word, hint: r.card.hint || '', level: r.card.level };
-    if (me && r.ids.includes(me.id)) {
-      v.myRole = me.id === r.guesserId ? 'guesser' : me.id === r.truthId ? 'truth' : 'bluff';
-      if (v.myRole === 'truth') v.round.def = r.card.def;
-    }
-    if (G.phase === 'reveal') Object.assign(v.round, { def: r.card.def, truthId: r.truthId, pickId: r.pickId, gained: r.gained });
+    const role = !me ? null : r.guesserIds.includes(me.id) ? 'guesser' : me.id === r.truthId ? 'truth' : r.actorIds.includes(me.id) ? 'bluff' : 'watch';
+    v.myRole = role;
+    v.round = { guesserIds: r.guesserIds, actorIds: r.actorIds, votedIds: Object.keys(r.votes) };
+    if (r.card) Object.assign(v.round, { word: r.card.word, hint: r.card.hint || '', level: r.card.level });
+    if (G.phase === 'choose') v.round.candidates = r.candidates.map((w) => ({ word: w.word, hint: w.hint || '', level: w.level }));
+    if (role === 'truth' && r.card) v.round.def = r.card.def;
+    if (role === 'guesser') v.round.myVote = r.votes[me.id] || null;
+    if (G.phase === 'reveal') Object.assign(v.round, { def: r.card.def, truthId: r.truthId, votes: r.votes, gained: r.gained });
   }
   return v;
 }
@@ -85,45 +99,69 @@ function broadcast() { for (const c of clients) send(c); }
 
 function action(p, b) {
   const isHost = p.id === G.hostId;
+  const r = G.round;
+  const isGuesser = r && r.guesserIds.includes(p.id);
+  const host = () => { if (!isHost) throw new Error('只有房主能操作'); };
   switch (b.type) {
     case 'start':
-      if (!isHost) throw new Error('只有房主能开始');
+      host();
       if (G.phase !== 'lobby') throw new Error('已经开始了');
       startRound();
       break;
-    case 'pick':
-      if (G.phase !== 'explain' || p.id !== G.round.guesserId) throw new Error('现在不是你猜');
-      pick(b.targetId);
+    case 'choose':
+      if (G.phase !== 'choose') throw new Error('现在不能选词');
+      if (!r.candidates[b.index]) throw new Error('没有这个词');
+      r.card = r.candidates[b.index]; r.candidates = null; G.phase = 'explain';
       break;
-    case 'swap': // 换一个词（重新随机知情者）
-      if (G.phase !== 'explain' || (p.id !== G.round.guesserId && !isHost)) throw new Error('只有猜者或房主能换词');
-      G.guesserIdx--; G.roundNo--;
-      startRound();
+    case 'reroll':
+      if (G.phase !== 'choose') throw new Error('现在不能换');
+      r.candidates = drawWords(3);
+      break;
+    case 'swap':
+      if (G.phase !== 'explain') throw new Error('现在不能换词');
+      newWord();
+      break;
+    case 'vote':
+      if (G.phase !== 'explain' || !isGuesser) throw new Error('现在不是你猜');
+      if (!r.actorIds.includes(b.targetId)) throw new Error('只能选演的人');
+      r.votes[p.id] = b.targetId;
+      if (r.guesserIds.every((gid) => r.votes[gid] || !byId(gid))) resolve();
+      break;
+    case 'reveal':
+      host();
+      if (G.phase !== 'explain') throw new Error('现在不能揭晓');
+      resolve();
       break;
     case 'next':
       if (G.phase !== 'reveal') throw new Error('本轮还没结束');
       startRound();
       break;
     case 'lobby':
-      if (!isHost) throw new Error('只有房主能操作');
+      host();
       G.phase = 'lobby'; G.round = null;
       break;
     case 'resetScores':
-      if (!isHost) throw new Error('只有房主能操作');
+      host();
       for (const q of G.players) q.score = 0;
-      G.phase = 'lobby'; G.round = null; G.roundNo = 0; G.guesserIdx = -1; G.history = [];
+      G.phase = 'lobby'; G.round = null; G.roundNo = 0;
       break;
-    case 'level':
-      if (!isHost) throw new Error('只有房主能选难度');
-      if (![0, 1, 2, 3].includes(b.level)) throw new Error('难度不对');
-      G.level = b.level;
-      break;
-    case 'kick': {
-      if (!isHost) throw new Error('只有房主能踢人');
-      if (G.phase !== 'lobby') throw new Error('请先回到大厅再踢人');
-      G.players = G.players.filter((q) => q.id !== b.targetId);
+    case 'settings': {
+      host();
+      const s = G.settings;
+      if (b.level !== undefined) { if (![0, 1, 2, 3].includes(b.level)) throw new Error('难度不对'); s.level = b.level; }
+      if (b.pickMode !== undefined) { if (!['choose', 'random'].includes(b.pickMode)) throw new Error('选词方式不对'); s.pickMode = b.pickMode; }
       break;
     }
+    case 'pref':
+      if (!['guess', 'act'].includes(b.pref)) throw new Error('只能选猜者或演员');
+      if (G.phase === 'choose' || G.phase === 'explain') throw new Error('这一轮结束后才能换角色');
+      p.pref = b.pref;
+      break;
+    case 'kick':
+      host();
+      if (G.phase !== 'lobby') throw new Error('请先回到大厅再移除');
+      G.players = G.players.filter((q) => q.id !== b.targetId);
+      break;
     default:
       throw new Error('未知操作');
   }
@@ -178,7 +216,7 @@ const server = http.createServer(async (req, res) => {
       if (!name) return json(res, 400, { error: '请输入名字' });
       if (G.players.length >= MAX_PLAYERS) return json(res, 400, { error: '人数已满' });
       if (G.players.some((p) => p.name === name)) return json(res, 400, { error: '这个名字已被使用' });
-      const p = { id: crypto.randomUUID(), name, score: 0 };
+      const p = { id: crypto.randomUUID(), name, score: 0, pref: G.players.some((q) => q.pref === 'guess') ? 'act' : 'guess' };
       G.players.push(p); // 中途加入也可以，下一轮开始参与
       if (!G.hostId) G.hostId = p.id;
       broadcast();
